@@ -27,6 +27,12 @@ export type AdminNavItem = {
 export type AdminNavGroup = {
   label: string;
   items: AdminNavItem[];
+  /**
+   * Hick's law: long, less-visited groups fold under their heading so the
+   * sidebar offers fewer choices at once. They open themselves when the
+   * current page is inside them.
+   */
+  collapsible?: boolean;
 };
 
 /** Single source of truth for the sidebar, mobile sheet, breadcrumbs and back button. */
@@ -56,6 +62,7 @@ export const adminNav: AdminNavGroup[] = [
   },
   {
     label: "Electoral data",
+    collapsible: true,
     items: [
       { label: "Data overview", href: "/admin/electoral-data", icon: BarChart3 },
       { label: "Elections", href: "/admin/electoral-data/elections", icon: Vote },

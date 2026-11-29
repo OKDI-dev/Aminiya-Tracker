@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
-import { LayoutGroup, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -273,14 +274,20 @@ function SidebarNav({
   layoutId: string;
   large?: boolean;
 }) {
+  const reduceMotion = useReducedMotion();
+  // A folded group opens itself when the current page is inside it; after
+  // that, the reviewer's own open/close choice wins.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const activeGroup = groups.find((group) => group.items.some((item) => item.href === activeHref))?.label;
+
   return (
     <LayoutGroup id={layoutId}>
-      {groups.map((group, index) => (
-        <div key={group.label} className={cn(index > 0 && "mt-4")}>
-          <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-subtle uppercase">
-            {group.label}
-          </p>
-          <ul className="grid gap-0.5">
+      {groups.map((group, index) => {
+        const open = !group.collapsible || (toggled[group.label] ?? group.label === activeGroup);
+        const listId = `${layoutId}-${group.label.replaceAll(" ", "-").toLowerCase()}`;
+
+        const list = (
+          <ul id={listId} className="grid gap-0.5">
             {group.items.map((item) => {
               const Icon = item.icon;
               const active = item.href === activeHref;
@@ -310,8 +317,62 @@ function SidebarNav({
               );
             })}
           </ul>
-        </div>
-      ))}
+        );
+
+        return (
+          <div key={group.label} className={cn(index > 0 && "mt-4")}>
+            {group.collapsible ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                onClick={() => setToggled((current) => ({ ...current, [group.label]: !open }))}
+                className="flex min-h-9 w-full items-center justify-between rounded-lg px-3 text-[11px] font-semibold tracking-[0.08em] text-ink-subtle uppercase hover:bg-ink/[0.04] hover:text-ink"
+              >
+                <span>
+                  {group.label}
+                  {!open ? (
+                    <span className="ml-1.5 font-medium tracking-normal normal-case tabular-nums">
+                      ({group.items.length})
+                    </span>
+                  ) : null}
+                </span>
+                <motion.span
+                  animate={{ rotate: open ? 180 : 0 }}
+                  transition={springs.snappy}
+                  className="flex"
+                  aria-hidden="true"
+                >
+                  <ChevronDown size={14} />
+                </motion.span>
+              </button>
+            ) : (
+              <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-ink-subtle uppercase">
+                {group.label}
+              </p>
+            )}
+
+            {group.collapsible ? (
+              <AnimatePresence initial={false}>
+                {open ? (
+                  <motion.div
+                    key="items"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0, transition: reduceMotion ? { duration: 0.15 } : springs.exit }}
+                    transition={reduceMotion ? { duration: 0.15 } : springs.default}
+                    className="overflow-hidden pt-0.5"
+                  >
+                    {list}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            ) : (
+              list
+            )}
+          </div>
+        );
+      })}
     </LayoutGroup>
   );
 }

@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil, Trash2 } from "lucide-react";
+import { useConfirmation } from "@/components/notifications/confirmation-dialog";
+import { notify } from "@/components/notifications/notify";
+import { actionDanger, actionSecondary } from "@/components/admin/action-styles";
+import { optimisticStore } from "@/lib/optimistic-store";
 
 type Props = {
   /** The record's API endpoint, e.g. `/api/admin/parties/<id>`; DELETE is sent to it. */
@@ -15,18 +20,33 @@ type Props = {
   blockedBy?: string;
   /** After deleting from the record's own page, go here instead of refreshing it. */
   redirectTo?: string;
+  /**
+   * The row's OptimisticRow key. When given, the row disappears the moment the
+   * delete is confirmed and comes back (with the reason) if the server refuses.
+   */
+  rowKey?: string;
 };
 
-/** Edit and Delete for any admin record. A refused delete explains why, inline. */
-export default function RecordActions({ endpoint, editHref, label, blockedBy, redirectTo }: Props) {
+/** Edit and Delete for any admin record. A refused delete explains why. */
+export default function RecordActions({ endpoint, editHref, label, blockedBy, redirectTo, rowKey }: Props) {
   const router = useRouter();
+  const confirm = useConfirmation();
+  const [, startTransition] = useTransition();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function handleDelete() {
-    const warning = blockedBy ? ` ${blockedBy}` : "";
-    if (!window.confirm(`Delete "${label}"? This cannot be undone.${warning}`)) return;
+    const confirmed = await confirm({
+      title: `Delete “${label}”?`,
+      description: `This cannot be undone.${blockedBy ? ` ${blockedBy}` : ""}`,
+      confirmText: "Delete",
+      cancelText: "Keep it",
+      destructive: true,
+    });
+    if (!confirmed) return;
 
+    // Doherty threshold: answer the press now, not after the round trip.
+    if (rowKey) optimisticStore.hideRow(rowKey);
     setLoading(true);
     setError("");
 
@@ -38,10 +58,17 @@ export default function RecordActions({ endpoint, editHref, label, blockedBy, re
         throw new Error(result.error || "Unable to delete this record.");
       }
 
+      notify.success("Deleted", label);
       if (redirectTo) router.push(redirectTo);
-      router.refresh();
+      startTransition(() => router.refresh());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      const message = err instanceof Error ? err.message : "An unexpected error occurred.";
+      if (rowKey) {
+        optimisticStore.showRow(rowKey);
+        notify.error("Not deleted", message);
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }
@@ -51,20 +78,14 @@ export default function RecordActions({ endpoint, editHref, label, blockedBy, re
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {editHref ? (
-          <Link
-            href={editHref}
-            className="rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-tint"
-          >
+          <Link href={editHref} className={actionSecondary}>
+            <Pencil size={14} aria-hidden="true" />
             Edit
           </Link>
         ) : null}
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={loading}
-          className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-        >
-          {loading ? "Deleting..." : "Delete"}
+        <button type="button" onClick={handleDelete} disabled={loading} className={actionDanger}>
+          <Trash2 size={14} aria-hidden="true" />
+          {loading ? "Deleting…" : "Delete"}
         </button>
       </div>
       {error && (

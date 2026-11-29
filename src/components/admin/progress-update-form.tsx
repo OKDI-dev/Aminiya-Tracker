@@ -438,7 +438,7 @@ export default function ProgressUpdateForm({
                       disabled={saving}
                       onClick={() => removeFile(index)}
                       aria-label={`Remove ${file.name}`}
-                      className="rounded p-1 text-ink-subtle hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      className="-mr-1.5 flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                     >
                       <X size={16} />
                     </button>

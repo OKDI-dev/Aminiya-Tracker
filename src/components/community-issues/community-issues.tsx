@@ -30,6 +30,7 @@ import {
   shake,
   swapTransition,
 } from "@/components/ui/form-feedback";
+import { MoreDetails } from "@/components/ui/more-details";
 import { springs } from "@/lib/motion";
 import { postFormWithProgress } from "@/lib/upload";
 import type { TranslationKey } from "@/lib/i18n/translations";
@@ -484,7 +485,7 @@ export default function CommunityIssues() {
                         whileTap={{ scale: 0.92 }}
                         transition={springs.snappy}
                         onClick={() => copyValue(receipt.referenceCode)}
-                        className="relative shrink-0 rounded-md p-2 text-ink-muted hover:bg-tint"
+                        className="relative -my-1.5 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-tint"
                         aria-label={copied ? t("copied") : t("copyReferenceCode")}
                       >
                         <AnimatePresence mode="popLayout" initial={false}>
@@ -672,7 +673,7 @@ export default function CommunityIssues() {
                   </div>
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label htmlFor={FIELD_IDS.lga} className="mb-2 block text-sm font-medium text-ink-muted">
                     {t("requiredLga")}
                   </label>
@@ -702,79 +703,6 @@ export default function CommunityIssues() {
                   <FieldError id={`${FIELD_IDS.lga}-error`} message={visibleError("lga")} />
                 </div>
 
-                <div>
-                  <label htmlFor="ci-ward" className="mb-2 block text-sm font-medium text-ink-muted">
-                    {t("wardLabel")}
-                  </label>
-                  <select
-                    id="ci-ward"
-                    value={ward}
-                    onChange={(event) => setWard(event.target.value)}
-                    disabled={!selectedLgaId || loadingLocations}
-                    className={fieldClass(false, "text-ink")}
-                  >
-                    <option value="">
-                      {selectedLgaId && wards.length === 0
-                        ? t("noWardsAvailable")
-                        : t("wardPlaceholder")}
-                    </option>
-                    {wards.map((area) => (
-                      <option key={area.id} value={area.name}>
-                        {area.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="ci-community" className="mb-2 block text-sm font-medium text-ink-muted">
-                    {t("communityLabel")}
-                  </label>
-                  <input
-                    id="ci-community"
-                    maxLength={150}
-                    value={community}
-                    onChange={(event) => setCommunity(event.target.value)}
-                    placeholder={t("communityPlaceholder")}
-                    className={fieldClass(false)}
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="ci-location" className="mb-2 block text-sm font-medium text-ink-muted">
-                    {t("additionalLocationLabel")}
-                  </label>
-                  <input
-                    id="ci-location"
-                    maxLength={300}
-                    value={locationDescription}
-                    onChange={(event) => setLocationDescription(event.target.value)}
-                    placeholder={t("locationPlaceholder")}
-                    className={fieldClass(false)}
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label htmlFor="ci-reporter-name" className="mb-2 block text-sm font-medium text-ink-muted">
-                    {t("reporterNameLabel")}
-                  </label>
-                  <input
-                    id="ci-reporter-name"
-                    type="text"
-                    maxLength={100}
-                    autoComplete="name"
-                    value={reporterName}
-                    onChange={(event) => setReporterName(event.target.value)}
-                    placeholder={t("reporterNamePlaceholder")}
-                    aria-describedby="ci-reporter-name-help"
-                    className={fieldClass(false)}
-                  />
-                  <p id="ci-reporter-name-help" className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-ink-subtle">
-                    <ShieldCheck size={14} className="mt-0.5 shrink-0 text-green-700" aria-hidden="true" />
-                    {t("reporterNameHelp")}
-                  </p>
-                </div>
-
                 <div className="sm:col-span-2">
                   <label htmlFor={FIELD_IDS.description} className="mb-2 block text-sm font-medium text-ink-muted">
                     {t("describeIssueLabel")} *
@@ -802,6 +730,89 @@ export default function CommunityIssues() {
                   </div>
                 </div>
               </div>
+
+              {/* Hick's law: four decisions up front; the optional ones wait here. */}
+              <MoreDetails
+                label={t("moreDetailsCommunity")}
+                hint={t("moreDetailsHint")}
+                filled={[ward, community, locationDescription, reporterName].filter((value) => value.trim()).length}
+                filledLabel={t("moreDetailsAdded")}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="ci-ward" className="mb-2 block text-sm font-medium text-ink-muted">
+                      {t("wardLabel")}
+                    </label>
+                    <select
+                      id="ci-ward"
+                      value={ward}
+                      onChange={(event) => setWard(event.target.value)}
+                      disabled={!selectedLgaId || loadingLocations}
+                      className={fieldClass(false, "text-ink")}
+                    >
+                      <option value="">
+                        {selectedLgaId && wards.length === 0
+                          ? t("noWardsAvailable")
+                          : t("wardPlaceholder")}
+                      </option>
+                      {wards.map((area) => (
+                        <option key={area.id} value={area.name}>
+                          {area.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="ci-community" className="mb-2 block text-sm font-medium text-ink-muted">
+                      {t("communityLabel")}
+                    </label>
+                    <input
+                      id="ci-community"
+                      maxLength={150}
+                      value={community}
+                      onChange={(event) => setCommunity(event.target.value)}
+                      placeholder={t("communityPlaceholder")}
+                      className={fieldClass(false)}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="ci-location" className="mb-2 block text-sm font-medium text-ink-muted">
+                      {t("additionalLocationLabel")}
+                    </label>
+                    <input
+                      id="ci-location"
+                      maxLength={300}
+                      value={locationDescription}
+                      onChange={(event) => setLocationDescription(event.target.value)}
+                      placeholder={t("locationPlaceholder")}
+                      className={fieldClass(false)}
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="ci-reporter-name" className="mb-2 block text-sm font-medium text-ink-muted">
+                      {t("reporterNameLabel")}
+                    </label>
+                    <input
+                      id="ci-reporter-name"
+                      type="text"
+                      maxLength={100}
+                      autoComplete="name"
+                      value={reporterName}
+                      onChange={(event) => setReporterName(event.target.value)}
+                      placeholder={t("reporterNamePlaceholder")}
+                      aria-describedby="ci-reporter-name-help"
+                      className={fieldClass(false)}
+                    />
+                    <p id="ci-reporter-name-help" className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-ink-subtle">
+                      <ShieldCheck size={14} className="mt-0.5 shrink-0 text-green-700" aria-hidden="true" />
+                      {t("reporterNameHelp")}
+                    </p>
+                  </div>
+                </div>
+              </MoreDetails>
 
               <div className="rounded-xl border border-dashed border-line bg-tint p-4">
                 <label htmlFor="ci-evidence" className="mb-2 block text-sm font-medium text-ink-muted">
@@ -848,7 +859,7 @@ export default function CommunityIssues() {
                           onClick={() =>
                             setEvidence((current) => current.filter((item) => item.id !== id))
                           }
-                          className="shrink-0 rounded p-1 text-ink-subtle hover:bg-tint hover:text-red-600"
+                          className="-mr-2 flex size-10 shrink-0 items-center justify-center rounded-lg text-ink-subtle hover:bg-tint hover:text-red-600"
                           aria-label={t("removeEvidenceLabel").replace("{name}", file.name)}
                         >
                           <X size={16} />

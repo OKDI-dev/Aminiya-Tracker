@@ -206,7 +206,8 @@ export default function PublicHeader() {
                       aria-controls={flyoutId}
                       aria-label={t("navShowPages").replace("{label}", link.label)}
                       onClick={() => setActiveMenu(expanded ? null : menuId)}
-                      className="flex size-7 items-center justify-center rounded-full text-ink-subtle hover:bg-ink/5 hover:text-ink"
+                      // Fitts's law: the ring stays 28px to fit the nav, the hit area is 40px.
+                      className="relative flex size-7 items-center justify-center rounded-full text-ink-subtle after:absolute after:-inset-1.5 after:rounded-full hover:bg-ink/5 hover:text-ink"
                     >
                       <motion.span
                         animate={{ rotate: expanded ? 180 : 0 }}

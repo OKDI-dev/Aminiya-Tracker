@@ -82,7 +82,7 @@ export default function CandidateGrid({ candidates }: { candidates: DirectoryCan
             <a
               key={group.id}
               href={`#${anchor(group.id)}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line-soft bg-paper-raised px-3.5 text-sm font-medium text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-soft bg-paper-raised px-4 text-sm font-medium text-ink transition-colors hover:border-ink"
             >
               {group.title}
               <span className="text-ink-subtle tabular-nums">{group.candidates.length}</span>

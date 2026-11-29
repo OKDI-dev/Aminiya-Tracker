@@ -4,7 +4,9 @@ import { requireElectoralStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StatusActions from "@/components/admin/electoral-data/status-actions";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
-import { OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { AdminFilterForm } from "@/components/admin/filter-form";
+import { filterControl } from "@/components/admin/action-styles";
 
 export const instant = false;
 
@@ -63,26 +65,20 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
             <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
               <div>
                 <h2 className="font-semibold text-ink">Candidate records</h2>
-                <form className="mt-2 flex flex-wrap items-center gap-2">
-                  <label htmlFor="candidate-status" className="text-xs text-ink-subtle">Filter by status</label>
+                <AdminFilterForm className="mt-2 flex flex-wrap items-center gap-2">
+                  <label htmlFor="candidate-status" className="text-sm text-ink-subtle">Filter by status</label>
                   <select
                     id="candidate-status"
                     name="status"
                     defaultValue={selectedStatus}
-                    className="rounded-md border border-line-soft bg-paper-raised px-2 py-1.5 text-xs"
+                    className={filterControl}
                   >
                     <option value="all">All statuses</option>
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
                     <option value="archived">Archived</option>
                   </select>
-                  <button
-                    type="submit"
-                    className="rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-raised"
-                  >
-                    Apply
-                  </button>
-                </form>
+                </AdminFilterForm>
               </div>
               <span className="text-sm text-ink-subtle">{candidates?.length ?? 0} records</span>
             </div>
@@ -114,7 +110,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
                   </thead>
                   <tbody className="divide-y divide-line-soft">
                     {candidates.map((candidate) => (
-                      <tr key={candidate.id} className="hover:bg-tint">
+                      <OptimisticRow key={candidate.id} rowKey={`candidates:${candidate.id}`} className="hover:bg-tint">
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             {candidate.photo_url ? (
@@ -164,10 +160,11 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
                               blockedBy="Candidates linked to candidacies or election results cannot be deleted."
                               editHref={`/admin/electoral-data/candidates/${candidate.id}/edit`}
                               label={candidate.full_name}
+                              rowKey={`candidates:${candidate.id}`}
                             />
                           </div>
                         </td>
-                      </tr>
+                      </OptimisticRow>
                     ))}
                   </tbody>
                 </table>
