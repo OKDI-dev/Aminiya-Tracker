@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import ResultStatusActions from "@/components/admin/electoral-data/result-status-actions";
 import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
-import { AdminFilterForm } from "@/components/admin/filter-form";
+import { AdminFilterForm, FilterStatus } from "@/components/admin/filter-form";
 import { filterControl } from "@/components/admin/action-styles";
 
 export const instant = false;
@@ -120,7 +120,7 @@ export default async function ElectionResultsAdminPage({
           </div>
         </div>
 
-        <AdminFilterForm className="grid gap-3 rounded-xl border border-line-soft bg-paper-raised p-4 sm:grid-cols-3">
+        <AdminFilterForm className="grid gap-3 rounded-xl border border-line-soft bg-paper-raised p-4 sm:grid-cols-[repeat(3,minmax(0,1fr))_7rem]">
           <select name="status" aria-label="Filter by status" defaultValue={params.status ?? ""} className={inputClass}>
             <option value="">All statuses</option>
             <option value="draft">Draft</option>
@@ -141,6 +141,8 @@ export default async function ElectionResultsAdminPage({
             <option value="provisional">Provisional</option>
             <option value="official">Official</option>
           </select>
+
+          <FilterStatus />
         </AdminFilterForm>
 
         <div className="overflow-hidden rounded-xl border border-line-soft bg-paper-raised">

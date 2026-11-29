@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Send, Upload, X, FileText } from "lucide-react";
+import { notify } from "@/components/notifications/notify";
 
 type PromiseOption = {
   id: string;
@@ -106,10 +107,21 @@ export default function ProgressUpdateForm({
     setFiles((current) => current.filter((_, i) => i !== index));
   }
 
+  /** Gulf of evaluation: say what happened before leaving the page. */
+  function finish(path: string) {
+    notify.success(
+      initial ? "Update saved and sent back for review" : "Progress update submitted for review",
+      files.length > 0
+        ? `${files.length} evidence file${files.length === 1 ? "" : "s"} attached.`
+        : undefined
+    );
+    router.push(path);
+    router.refresh();
+  }
+
   async function uploadEvidence(updateId: string) {
     if (files.length === 0) {
-      router.push("/admin/promise-updates");
-      router.refresh();
+      finish("/admin/promise-updates");
       return;
     }
 
@@ -136,8 +148,7 @@ export default function ProgressUpdateForm({
       );
     }
 
-    router.push("/admin/promise-updates");
-    router.refresh();
+    finish("/admin/promise-updates");
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -168,8 +179,7 @@ export default function ProgressUpdateForm({
           setCreatedUpdateId(initial.id);
           await uploadEvidence(initial.id);
         } else {
-          router.push(`/admin/promise-updates/${initial.id}`);
-          router.refresh();
+          finish(`/admin/promise-updates/${initial.id}`);
         }
         return;
       }
@@ -199,8 +209,7 @@ export default function ProgressUpdateForm({
       if (files.length > 0) {
         await uploadEvidence(updateId);
       } else {
-        router.push("/admin/promise-updates");
-        router.refresh();
+        finish("/admin/promise-updates");
       }
     } catch (err) {
       setError(
@@ -230,20 +239,6 @@ export default function ProgressUpdateForm({
         </p>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-        >
-          {error}
-          {createdUpdateId && (
-            <p className="mt-2 font-medium">
-              Your progress update has already been created and remains pending.
-              You can retry the evidence upload below.
-            </p>
-          )}
-        </div>
-      )}
 
       {promises.length === 0 ? (
         <div className="rounded-xl border border-line-soft bg-paper-raised p-6">
@@ -457,6 +452,22 @@ export default function ProgressUpdateForm({
           <div className="rounded-lg border border-signal/20 bg-tint p-4 text-sm text-ink-muted">
             This submission will remain pending until an electoral reviewer approves or rejects it.
           </div>
+
+          {/* Gulf of evaluation: the answer appears where the Save press happened. */}
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            >
+              {error}
+              {createdUpdateId && (
+                <p className="mt-2 font-medium">
+                  Your progress update has already been created and remains pending.
+                  Press the button below to retry the evidence upload.
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="flex justify-end border-t border-line-soft pt-5">
             <button

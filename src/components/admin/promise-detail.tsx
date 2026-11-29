@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
+import { notify } from "@/components/notifications/notify";
 import SectorPicker, { sectorPayload, type SectorSelection } from "@/components/admin/sector-picker";
 import { sectorsToForm } from "@/lib/promise-sectors";
 
@@ -74,6 +75,7 @@ export default function PromiseDetail({
       }
 
       setSuccess("Promise updated successfully.");
+      notify.success("Promise updated", form.title.trim());
       router.refresh();
     } catch {
       setError("A network error occurred. Please try again.");
@@ -101,17 +103,6 @@ export default function PromiseDetail({
         </div>
       </div>
 
-      {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {success && (
-        <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-          {success}
-        </div>
-      )}
 
       <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line-soft bg-paper-raised p-5 sm:p-7">
         <div>
@@ -197,6 +188,19 @@ export default function PromiseDetail({
             Published promises become visible on the public tracker, provided their associated candidacy, candidate and election are also published.
           </p>
         </div>
+
+        {/* Gulf of evaluation: the answer appears where the Save press happened. */}
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+            {success}
+          </div>
+        )}
 
         <div className="flex justify-end border-t border-line-soft pt-5">
           <button

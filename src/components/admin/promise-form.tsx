@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
+import { notify } from "@/components/notifications/notify";
 import SectorPicker, { sectorPayload, type SectorSelection } from "@/components/admin/sector-picker";
 
 type CandidacyOption = {
@@ -54,6 +55,7 @@ export default function PromiseForm({
         return;
       }
 
+      notify.success("Promise saved as a draft", form.title.trim());
       router.push(`/admin/promises/${result.id}`);
       router.refresh();
     } catch {
@@ -75,12 +77,6 @@ export default function PromiseForm({
           Record a verifiable commitment made by a candidate. New records are saved as drafts.
         </p>
       </div>
-
-      {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </div>
-      )}
 
       {candidacies.length === 0 ? (
         <div className="rounded-xl border border-line-soft bg-paper-raised p-6">
@@ -190,6 +186,13 @@ export default function PromiseForm({
               Link to a manifesto, speech, interview, publication or other supporting source.
             </p>
           </div>
+
+          {/* Gulf of evaluation: the answer appears where the Save press happened. */}
+          {error && (
+            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
 
           <div className="flex flex-col-reverse gap-3 border-t border-line-soft pt-5 sm:flex-row sm:justify-end">
             <Link

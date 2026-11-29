@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 type Election = {
   id: string;
@@ -257,6 +258,7 @@ export default function CandidacyForm({
         throw new Error(result.error || "Could not save the candidacy.");
       }
 
+      notify.success(initial ? "Candidacy updated" : "Candidacy added");
       router.push("/admin/electoral-data/candidacies");
       router.refresh();
     } catch (err) {

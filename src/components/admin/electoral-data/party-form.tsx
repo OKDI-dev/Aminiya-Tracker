@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 type PartyInitial = {
   id: string;
@@ -88,6 +89,7 @@ export default function PartyForm({
         throw new Error(result.error || "Could not save the political party.");
       }
 
+      notify.success(initialParty ? "Party updated" : "Party added");
       router.push("/admin/electoral-data/parties");
       router.refresh();
     } catch (err) {

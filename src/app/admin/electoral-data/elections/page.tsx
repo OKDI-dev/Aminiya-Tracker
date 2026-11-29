@@ -4,7 +4,7 @@ import { requireElectoralStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StatusActions from "@/components/admin/electoral-data/status-actions";
 import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
-import { AdminFilterForm } from "@/components/admin/filter-form";
+import { AdminFilterForm, FilterStatus } from "@/components/admin/filter-form";
 import { filterControl } from "@/components/admin/action-styles";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
 
@@ -88,6 +88,7 @@ export default async function ElectionsPage({ searchParams }: { searchParams: Pr
                     <option value="published">Published</option>
                     <option value="archived">Archived</option>
                   </select>
+                  <FilterStatus />
                 </AdminFilterForm>
               </div>
               <span className="text-sm text-ink-subtle">{elections?.length ?? 0} records</span>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-line-soft bg-paper-raised px-3 py-3 text-sm text-ink outline-none focus:border-signal";
@@ -68,6 +69,7 @@ export default function ElectoralSourceForm({
         throw new Error(result.error || "Unable to save source.");
       }
 
+      notify.success(editing ? "Source updated" : "Source added", title.trim());
       router.push("/admin/electoral-data/sources");
       router.refresh();
     } catch (err) {

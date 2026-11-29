@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 type Area = {
   id: string;
@@ -106,6 +107,7 @@ export default function AreaForm({ areas, initialArea }: Props) {
         throw new Error(result.error || "Could not save the electoral area.");
       }
 
+      notify.success(initial ? "Electoral area updated" : "Electoral area added");
       router.push("/admin/electoral-data/areas");
       router.refresh();
     } catch (err) {
