@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { parseSectors } from "@/lib/promise-sectors";
-import { SECTORS_MIGRATION_NEEDED, writeWithSectors } from "@/lib/admin/promise-sectors-write";
+import { parseHausa, writeWithSectors } from "@/lib/admin/promise-sectors-write";
 
 
 export async function POST(request: Request) {
@@ -50,6 +50,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: parsedSectors.error }, { status: 400 });
     }
 
+    const hausa = parseHausa(body);
+    if ("error" in hausa) {
+      return NextResponse.json({ error: hausa.error }, { status: 400 });
+    }
+
     if (promiseDate && targetDate && targetDate < promiseDate) {
       return NextResponse.json({ error: "Target date cannot be earlier than the promise date." }, { status: 400 });
     }
@@ -84,11 +89,12 @@ export async function POST(request: Request) {
         created_by: user.id,
       },
       parsedSectors.sectors,
-      parsedSectors.primary
+      parsedSectors.primary,
+      hausa
     );
 
     if ("migrationNeeded" in saved) {
-      return NextResponse.json({ error: SECTORS_MIGRATION_NEEDED }, { status: 409 });
+      return NextResponse.json({ error: saved.migrationNeeded }, { status: 409 });
     }
 
     const { data, error } = saved;

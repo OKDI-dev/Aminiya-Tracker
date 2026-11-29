@@ -33,13 +33,36 @@ const LEGACY_LABELS: Record<string, { en: string; ha: string }> = {
   other: { en: "Other", ha: "Sauran fannoni" },
 };
 
+/**
+ * Hausa for sectors staff have typed in under "Other". Those are stored as
+ * the English text itself, so they're matched case- and "&"/"and"-blind.
+ * A typed-in sector that isn't listed here shows as typed in both languages:
+ * add it here to give it a Hausa label.
+ */
+const CUSTOM_HAUSA: Record<string, string> = {
+  "accountability and public service delivery": "Riƙon amana da samar da ayyukan gwamnati",
+  commerce: "Kasuwanci",
+  "essential services": "Muhimman ayyuka",
+  "human capital development": "Raya ƙarfin ɗan Adam",
+  "manufacturing and industrialisation": "Ƙere-ƙere da masana'antu",
+  "manufacturing and industrialization": "Ƙere-ƙere da masana'antu",
+  "rural transformation": "Sauya rayuwar karkara",
+  "technology and digital inclusion": "Fasaha da shigar da kowa cikin tsarin dijital",
+  "trade and tourism": "Ciniki da yawon buɗe ido",
+};
+
+function customKey(value: string) {
+  return value.trim().toLowerCase().replace(/\s*&\s*/g, " and ").replace(/\s+/g, " ");
+}
+
 const KNOWN = new Set<string>(SECTOR_OPTIONS.map((option) => option.key));
 const MAX_SECTORS = 8;
 const MAX_CUSTOM_LENGTH = 60;
 
 export function sectorLabel(value: string, language: "en" | "ha" = "en") {
   const known = SECTOR_OPTIONS.find((option) => option.key === value) ?? LEGACY_LABELS[value];
-  return known ? known[language] : value;
+  if (known) return known[language];
+  return language === "ha" ? (CUSTOM_HAUSA[customKey(value)] ?? value) : value;
 }
 
 /** The sectors to show for a promise row, old (single `sector`) or new. */

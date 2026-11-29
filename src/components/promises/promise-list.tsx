@@ -5,13 +5,22 @@ import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
-import { LocalizedProgress, LocalizedSector, LocalizedText } from "@/components/i18n/promise-translations";
+import {
+  ApprovedUpdatesCount,
+  LocalizedField,
+  LocalizedProgress,
+  LocalizedSector,
+  LocalizedText,
+} from "@/components/i18n/promise-translations";
 import { springs } from "@/lib/motion";
 
 export type PromiseCard = {
   id: string;
   title: string;
   description: string | null;
+  /** Hausa versions (migration 027); English shows when empty. */
+  titleHa: string | null;
+  descriptionHa: string | null;
   progressStatus: string;
   sectors: string[];
   candidate: string | null;
@@ -162,9 +171,11 @@ function PromiseCardLink({ promise }: { promise: PromiseCard }) {
       </div>
 
       <h3 className="mt-4 line-clamp-2 font-heading text-lg leading-snug font-bold text-ink">
-        {promise.title}
+        <LocalizedField en={promise.title} ha={promise.titleHa} />
       </h3>
-      <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">{promise.description}</p>
+      <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">
+        <LocalizedField en={promise.description ?? ""} ha={promise.descriptionHa} />
+      </p>
 
       <p className="mt-4 truncate text-sm text-ink-muted">
         <span className="font-semibold text-ink">
@@ -176,11 +187,7 @@ function PromiseCardLink({ promise }: { promise: PromiseCard }) {
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line-soft pt-4 text-sm">
         <span className="text-ink-subtle tabular-nums">
-          {approvedUpdates}{" "}
-          <LocalizedText
-            en={approvedUpdates === 1 ? "approved update" : "approved updates"}
-            ha="sabuntawar da aka amince da ita"
-          />
+          <ApprovedUpdatesCount count={approvedUpdates} />
         </span>
         <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
           <span className="underline-offset-4 group-hover:underline">

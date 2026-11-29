@@ -51,7 +51,7 @@ const SEARCH_KEY = "/api/public/search";
 
 type SearchIndex = {
   elections: { id: string; name: string; jurisdiction: string | null }[];
-  promises: { id: string; title: string; sector: string | null }[];
+  promises: { id: string; title: string; title_ha?: string | null; sector: string | null }[];
 };
 
 type Entry = {
@@ -272,11 +272,14 @@ function CommandMenu({
                 {index.promises.map((promise) => (
                   <CommandItem
                     key={promise.id}
-                    value={`promise ${promise.title} ${promise.sector ?? ""} ${promise.id}`}
+                    // Both languages are searchable whichever one is showing.
+                    value={`promise ${promise.title} ${promise.title_ha ?? ""} ${promise.sector ?? ""} ${promise.id}`}
                     onSelect={() => go(`/promise-tracker/${promise.id}`)}
                   >
                     <Target />
-                    <span className="truncate">{promise.title}</span>
+                    <span className="truncate">
+                      {language === "ha" && promise.title_ha?.trim() ? promise.title_ha : promise.title}
+                    </span>
                   </CommandItem>
                 ))}
               </CommandGroup>

@@ -2,7 +2,14 @@ import { connection } from "next/server";
 import { isPublicEvidenceUrl } from "@/lib/public-evidence-url";
 import Link from "next/link";
 import { promiseSectors } from "@/lib/promise-sectors";
-import { LocalizedSector } from "@/components/i18n/promise-translations";
+import {
+  LocalizedDate,
+  LocalizedField,
+  LocalizedProgress,
+  LocalizedSector,
+  LocalizedText,
+  UntranslatedNote,
+} from "@/components/i18n/promise-translations";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { adminSupabase } from "@/lib/supabase/admin";
@@ -17,14 +24,6 @@ import {
 
 export const instant = false;
 
-const progressLabels: Record<string, string> = {
-  not_started: "Not started",
-  in_progress: "In progress",
-  partially_fulfilled: "Partially fulfilled",
-  fulfilled: "Fulfilled",
-  stalled: "Stalled",
-};
-
 const progressStyles: Record<string, string> = {
   not_started: "bg-tint text-ink-muted",
   in_progress: "bg-blue-50 text-blue-700",
@@ -33,15 +32,7 @@ const progressStyles: Record<string, string> = {
   stalled: "bg-red-50 text-red-700",
 };
 
-function formatDate(value: string | null) {
-  if (!value) return "Not specified";
-
-  return new Intl.DateTimeFormat("en-NG", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
+const notSpecified = <LocalizedText en="Not specified" ha="Ba a bayyana ba" />;
 
 export default async function PromiseDetailPage({
   params,
@@ -182,7 +173,7 @@ export default async function PromiseDetailPage({
           className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
         >
           <ArrowLeft size={16} />
-          Back to all promises
+          <LocalizedText en="Back to all promises" ha="Koma ga dukkan alƙawura" />
         </Link>
 
         <section className="rounded-xl border border-line-soft bg-paper-raised p-6 sm:p-8">
@@ -199,31 +190,36 @@ export default async function PromiseDetailPage({
                 "bg-tint text-ink-muted"
               }`}
             >
-              {progressLabels[promise.progress_status] ??
-                promise.progress_status}
+              <LocalizedProgress value={promise.progress_status} />
             </span>
           </div>
 
           <h1 className="mt-5 text-3xl font-bold text-ink sm:text-4xl">
-            {promise.title}
+            <LocalizedField en={promise.title} ha={promise.title_ha} />
           </h1>
 
+          <UntranslatedNote hasHausa={Boolean(promise.description_ha?.trim())} className="mt-5" />
+
           <p className="mt-5 whitespace-pre-line text-base leading-8 text-ink-muted">
-            {promise.description}
+            <LocalizedField en={promise.description} ha={promise.description_ha} />
           </p>
 
           <div className="mt-8 grid gap-4 border-t border-line-soft pt-6 sm:grid-cols-2">
             <div>
-              <p className="text-xs text-ink-subtle">Promise date</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Promise date" ha="Ranar da aka yi alƙawari" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {formatDate(promise.promise_date)}
+                <LocalizedDate value={promise.promise_date} />
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-ink-subtle">Target date</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Target date" ha="Ranar da ake sa ran cikawa" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {formatDate(promise.target_date)}
+                <LocalizedDate value={promise.target_date} />
               </p>
             </div>
           </div>
@@ -236,7 +232,7 @@ export default async function PromiseDetailPage({
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:underline"
             >
               <FileText size={16} />
-              Original promise source
+              <LocalizedText en="Original promise source" ha="Asalin tushen alƙawarin" />
               <ArrowUpRight size={15} />
             </a>
           )}
@@ -248,7 +244,7 @@ export default async function PromiseDetailPage({
               className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:underline"
             >
               <FileText size={16} />
-              View original promise source
+              <LocalizedText en="View original promise source" ha="Duba asalin tushen alƙawarin" />
               <ArrowUpRight size={15} />
             </a>
           )}
@@ -256,14 +252,16 @@ export default async function PromiseDetailPage({
 
         <section className="rounded-xl border border-line-soft bg-paper-raised p-6 sm:p-8">
           <h2 className="text-ink font-heading text-xl font-bold tracking-tight">
-            Candidate and election
+            <LocalizedText en="Candidate and election" ha="Ɗan takara da zaɓe" />
           </h2>
 
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div>
-              <p className="text-xs text-ink-subtle">Candidate</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Candidate" ha="Ɗan takara" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {candidate?.full_name ?? "Not specified"}
+                {candidate?.full_name ?? notSpecified}
               </p>
               {candidate?.biography && (
                 <p className="mt-2 text-sm leading-6 text-ink-muted">
@@ -273,31 +271,40 @@ export default async function PromiseDetailPage({
             </div>
 
             <div>
-              <p className="text-xs text-ink-subtle">Political party</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Political party" ha="Jam'iyyar siyasa" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {party?.name ?? "Not specified"}
+                {party?.name ?? notSpecified}
                 {party?.acronym ? ` (${party.acronym})` : ""}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-ink-subtle">Office</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Office" ha="Muƙami" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {candidacy?.office_title ?? "Not specified"}
+                {candidacy?.office_title ?? notSpecified}
               </p>
             </div>
 
             <div>
-              <p className="text-xs text-ink-subtle">Election</p>
+              <p className="text-xs text-ink-subtle">
+                <LocalizedText en="Election" ha="Zaɓe" />
+              </p>
               <p className="mt-1 font-semibold text-ink">
-                {election?.name ?? "Not specified"}
+                {election?.name ?? notSpecified}
               </p>
               {election && (
                 <p className="mt-1 text-sm text-ink-subtle">
                   {election.jurisdiction}
-                  {election.election_date
-                    ? ` · ${formatDate(election.election_date)}`
-                    : ""}
+                  {election.election_date ? (
+                    <>
+                      {" · "}
+                      <LocalizedDate value={election.election_date} />
+                    </>
+                  ) : null}
                 </p>
               )}
             </div>
@@ -307,11 +314,13 @@ export default async function PromiseDetailPage({
         <section>
           <div className="mb-5">
             <h2 className="text-ink font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Progress history
+              <LocalizedText en="Progress history" ha="Tarihin ci gaba" />
             </h2>
             <p className="mt-2 text-ink-muted text-base leading-7">
-              Updates below have been reviewed and approved by authorised
-              electoral staff.
+              <LocalizedText
+                en="Updates below have been reviewed and approved by authorised electoral staff."
+                ha="Ma'aikatan zaɓe masu izini sun tantance kuma sun amince da sabuntawar da ke ƙasa."
+              />
             </p>
           </div>
 
@@ -319,11 +328,13 @@ export default async function PromiseDetailPage({
             <div className="rounded-xl border border-line-soft bg-paper-raised p-8 text-center">
               <Clock3 className="mx-auto text-ink-subtle" size={30} />
               <h3 className="mt-3 text-ink font-heading text-lg font-bold">
-                No approved updates yet
+                <LocalizedText en="No approved updates yet" ha="Babu sabuntawar da aka amince da ita tukuna" />
               </h3>
               <p className="mt-2 text-sm text-ink-subtle">
-                Progress reports will appear here after they have been
-                reviewed and approved.
+                <LocalizedText
+                  en="Progress reports will appear here after they have been reviewed and approved."
+                  ha="Rahotannin ci gaba za su bayyana a nan bayan an tantance su kuma an amince da su."
+                />
               </p>
             </div>
           ) : (
@@ -341,7 +352,7 @@ export default async function PromiseDetailPage({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="flex items-center gap-2 text-xs text-ink-subtle">
                         <CalendarDays size={14} />
-                        {formatDate(update.update_date)}
+                        <LocalizedDate value={update.update_date} />
                       </span>
 
                       <span
@@ -350,8 +361,7 @@ export default async function PromiseDetailPage({
                           "bg-tint text-ink-muted"
                         }`}
                       >
-                        {progressLabels[update.progress_status] ??
-                          update.progress_status}
+                        <LocalizedProgress value={update.progress_status} />
                       </span>
                     </div>
 
@@ -371,7 +381,7 @@ export default async function PromiseDetailPage({
                           rel="noreferrer"
                           className="inline-flex items-center gap-2 text-sm font-semibold text-ink hover:underline"
                         >
-                          View supporting evidence
+                          <LocalizedText en="View supporting evidence" ha="Duba hujjar da ke tabbatar da shi" />
                           <ArrowUpRight size={15} />
                         </a>
                       )}
@@ -413,9 +423,10 @@ export default async function PromiseDetailPage({
 
         <p className="flex items-start gap-2 text-xs leading-5 text-ink-subtle">
           <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
-          The progress status reflects the latest approved update recorded
-          by Aminiya Tracker. Publication does not independently establish
-          that a commitment has been fulfilled.
+          <LocalizedText
+            en="The progress status reflects the latest approved update recorded by Aminiya Tracker. Publication does not independently establish that a commitment has been fulfilled."
+            ha="Matsayin ci gaba yana nuna sabuntawa ta ƙarshe da Aminiya Tracker ta amince da ita. Wallafawa kaɗai ba ta tabbatar da cewa an cika alƙawari ba."
+          />
         </p>
       </div>
     </main>
