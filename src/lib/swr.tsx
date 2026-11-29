@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import useSWR, { SWRConfig, type Cache, type SWRConfiguration } from "swr";
 
 const STORAGE_KEY = "aminiya-swr-v1";
-const PERSISTED_PREFIXES = ["/api/public/", "/api/community-issues", "public:"];
+const PERSISTED_PREFIXES = ["/api/public/", "/api/community-issues", "/api/election-incidents", "public:"];
 const MAX_PERSISTED_BYTES = 1_500_000;
 
 export class FetchError extends Error {

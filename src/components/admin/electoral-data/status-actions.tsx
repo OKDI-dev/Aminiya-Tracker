@@ -1,6 +1,7 @@
 "use client";
 
 import { useStatusMutation } from "@/components/admin/use-status-mutation";
+import { actionPrimary, actionSecondary } from "@/components/admin/action-styles";
 
 type Status = "draft" | "published" | "archived";
 type Table = "elections" | "candidates" | "political_parties" | "electoral_areas" | "candidacies";
@@ -19,6 +20,15 @@ const nouns: Record<Table, string> = {
   candidacies: "Candidacy",
 };
 
+/** The usual next step comes first and is the only filled button. */
+const actionsFor: Record<Status, { label: string; status: Status; primary?: boolean }[]> = {
+  draft: [{ label: "Publish", status: "published", primary: true }],
+  published: [
+    { label: "Return to draft", status: "draft" },
+    { label: "Archive", status: "archived" },
+  ],
+  archived: [{ label: "Restore to draft", status: "draft", primary: true }],
+};
 
 export default function StatusActions({ table, id, status }: Props) {
   const { current, change } = useStatusMutation({
@@ -33,37 +43,18 @@ export default function StatusActions({ table, id, status }: Props) {
       }),
   });
 
-  const buttonClass =
-    "rounded-md border border-line-soft bg-paper-raised px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:border-signal hover:text-ink";
-
   return (
     <div className="flex min-w-[150px] flex-wrap gap-2">
-      {current === "draft" && (
+      {(actionsFor[current as Status] ?? []).map((action) => (
         <button
+          key={action.status}
           type="button"
-          onClick={() => change("published")}
-          className="rounded-md bg-signal px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-signal-hover"
+          onClick={() => change(action.status)}
+          className={action.primary ? actionPrimary : actionSecondary}
         >
-          Publish
+          {action.label}
         </button>
-      )}
-
-      {current === "published" && (
-        <>
-          <button type="button" onClick={() => change("draft")} className={buttonClass}>
-            Return to Draft
-          </button>
-          <button type="button" onClick={() => change("archived")} className={buttonClass}>
-            Archive
-          </button>
-        </>
-      )}
-
-      {current === "archived" && (
-        <button type="button" onClick={() => change("draft")} className={buttonClass}>
-          Restore to Draft
-        </button>
-      )}
+      ))}
     </div>
   );
 }

@@ -15,6 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { notify } from "@/components/notifications/notify";
+import { useConfirmation } from "@/components/notifications/confirmation-dialog";
 
 type MediaType = "video" | "infographic";
 type SourceType = "upload" | "youtube";
@@ -139,6 +141,7 @@ function formatSize(bytes: number | null) {
 
 export default function CivicEducationManager() {
   const supabase = useMemo(() => createClient(), []);
+  const confirm = useConfirmation();
 
   const [items, setItems] = useState<CivicMedia[]>([]);
   const [form, setForm] = useState<MediaForm>(emptyForm);
@@ -385,9 +388,14 @@ export default function CivicEducationManager() {
   }
 
   async function deleteItem(item: CivicMedia) {
-    if (!window.confirm("Permanently delete this media item? This cannot be undone.")) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete “${item.title_en}”?`,
+      description: "The media item and its stored file are removed permanently. This cannot be undone.",
+      confirmText: "Delete",
+      cancelText: "Keep it",
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     setDeletingId(item.id);
     setError("");
@@ -398,8 +406,11 @@ export default function CivicEducationManager() {
       .delete()
       .eq("id", item.id);
 
+    // Gulf of evaluation: the delete button sits in the list, far below the
+    // page's notice area, so the outcome is also announced as a toast.
     if (deleteError) {
       setError(deleteError.message);
+      notify.error("Media item not deleted", deleteError.message);
     } else {
       if (item.storage_path) {
         const { error: storageError } = await supabase.storage
@@ -408,11 +419,14 @@ export default function CivicEducationManager() {
 
         if (storageError) {
           setNotice(`Media record deleted, but its stored file could not be removed: ${storageError.message}`);
+          notify.warning("Media record deleted", `Its stored file could not be removed: ${storageError.message}`);
         } else {
           setNotice("Media item deleted.");
+          notify.success("Media item deleted", item.title_en);
         }
       } else {
         setNotice("Media item deleted.");
+        notify.success("Media item deleted", item.title_en);
       }
 
       setItems((current) => current.filter((entry) => entry.id !== item.id));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Clipboard, RotateCcw, Send, ShieldCheck } from "lucide-react";
 import { notify } from "@/components/notifications/notify";
@@ -17,7 +17,9 @@ import {
   shake,
   swapTransition,
 } from "@/components/ui/form-feedback";
+import { MoreDetails } from "@/components/ui/more-details";
 import { springs } from "@/lib/motion";
+import { usePublicData } from "@/lib/swr";
 import type { TranslationKey } from "@/lib/i18n/translations";
 
 const categories: { value: string; key: TranslationKey }[] = [
@@ -66,15 +68,30 @@ export default function IncidentReportForm() {
   const [website, setWebsite] = useState("");
   const [pollingUnit, setPollingUnit] = useState("");
 
-  const [elections, setElections] = useState<Election[]>([]);
-  const [areas, setAreas] = useState<ElectoralArea[]>([]);
-  const [electionId, setElectionId] = useState("");
-  const [stateId, setStateId] = useState("");
+  // Doherty threshold: the options come from the shared SWR cache (kept across
+  // visits), so a returning reporter sees a ready form instead of a spinner.
+  const { data: options, error: optionsError, isFirstLoad: loadingOptions } = usePublicData<{
+    elections?: Election[];
+    areas?: ElectoralArea[];
+  }>("/api/election-incidents", undefined, { revalidateOnFocus: false });
+  const optionsFailed = Boolean(optionsError) && !options;
+  // Plain derivations: React Compiler memoizes them.
+  const elections = options?.elections ?? [];
+  const areas = options?.areas ?? [];
+
+  const [chosenElectionId, setElectionId] = useState("");
+  const [chosenStateId, setStateId] = useState("");
   const [lgaId, setLgaId] = useState("");
   const [wardId, setWardId] = useState("");
 
-  const [loadingOptions, setLoadingOptions] = useState(true);
-  const [optionsFailed, setOptionsFailed] = useState(false);
+  // A choice with one answer isn't a choice: it is made for the reporter.
+  const electionId = chosenElectionId || (elections.length === 1 ? elections[0].id : "");
+  const stateAreas = areas.filter((area) => area.area_type === "state");
+  const stateId =
+    chosenStateId ||
+    (stateAreas.find((area) => area.name.toLowerCase() === "gombe")?.id ??
+      (stateAreas.length === 1 ? stateAreas[0].id : ""));
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -85,69 +102,26 @@ export default function IncidentReportForm() {
   const [touched, setTouched] = useState<Set<Field>>(new Set());
 
   useEffect(() => {
-    let active = true;
+    if (optionsError) console.error("Incident form options:", optionsError);
+  }, [optionsError]);
 
-    async function loadOptions() {
-      try {
-        const response = await fetch("/api/election-incidents", {
-          cache: "no-store",
-        });
-        const result = await response.json();
+  const states = stateAreas;
+  const singleElection = elections.length === 1;
+  const singleState = states.length === 1 && states[0].id === stateId;
+  const lgas = areas.filter((area) => area.area_type === "lga" && area.parent_id === stateId);
+  const wards = areas.filter((area) => area.area_type === "ward" && area.parent_id === lgaId);
 
-        if (!response.ok) throw new Error(result.error);
-        if (!active) return;
-
-        const loadedElections: Election[] = result.elections ?? [];
-        const loadedAreas: ElectoralArea[] = result.areas ?? [];
-
-        setElections(loadedElections);
-        setAreas(loadedAreas);
-
-        const gombe = loadedAreas.find(
-          (area) => area.area_type === "state" && area.name.toLowerCase() === "gombe"
-        );
-
-        if (gombe) setStateId(gombe.id);
-        if (loadedElections.length === 1) setElectionId(loadedElections[0].id);
-      } catch (error) {
-        console.error("Incident form options:", error);
-        if (active) setOptionsFailed(true);
-      } finally {
-        if (active) setLoadingOptions(false);
-      }
-    }
-
-    loadOptions();
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const states = useMemo(() => areas.filter((area) => area.area_type === "state"), [areas]);
-  const lgas = useMemo(
-    () => areas.filter((area) => area.area_type === "lga" && area.parent_id === stateId),
-    [areas, stateId]
-  );
-  const wards = useMemo(
-    () => areas.filter((area) => area.area_type === "ward" && area.parent_id === lgaId),
-    [areas, lgaId]
-  );
-
-  const errors = useMemo(() => {
-    const result: Partial<Record<Field, string>> = {};
-    if (!electionId) result.election = t("errElection");
-    if (!stateId) result.state = t("errState");
-    if (!lgaId) result.lga = t("errIncidentLga");
-    if (!category) result.category = t("errIncidentCategory");
-    if (description.trim().length < 20) {
-      result.description = t("errDescription").replace(
-        "{count}",
-        String(description.trim().length)
-      );
-    }
-    return result;
-  }, [electionId, stateId, lgaId, category, description, t]);
+  const errors: Partial<Record<Field, string>> = {};
+  if (!electionId) errors.election = t("errElection");
+  if (!stateId) errors.state = t("errState");
+  if (!lgaId) errors.lga = t("errIncidentLga");
+  if (!category) errors.category = t("errIncidentCategory");
+  if (description.trim().length < 20) {
+    errors.description = t("errDescription").replace(
+      "{count}",
+      String(description.trim().length)
+    );
+  }
 
   const visibleError = (field: Field) =>
     showAllErrors || touched.has(field) ? errors[field] : undefined;
@@ -302,7 +276,7 @@ export default function IncidentReportForm() {
                       whileTap={{ scale: 0.92 }}
                       transition={springs.snappy}
                       onClick={() => copyReference(receipt.reference)}
-                      className="shrink-0 rounded-md p-2 text-ink-muted hover:bg-tint"
+                      className="-my-1.5 -mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-muted hover:bg-tint"
                       aria-label={copied ? t("copied") : t("copyReferenceCode")}
                     >
                       <AnimatePresence mode="popLayout" initial={false}>
@@ -352,6 +326,22 @@ export default function IncidentReportForm() {
             noValidate
             className="space-y-4"
           >
+            {/* Hick's law: choices with a single answer are shown, not asked. */}
+            {singleElection || singleState ? (
+              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg bg-tint px-4 py-3 text-sm">
+                <span className="text-ink-subtle">{t("reportingFor")}</span>
+                <span className="font-semibold text-ink">
+                  {[
+                    singleElection ? elections[0].name : null,
+                    singleState ? states[0].name : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </p>
+            ) : null}
+
+            {singleElection ? null : (
             <div>
               <label htmlFor={FIELD_IDS.election} className="mb-2 block text-sm font-medium text-ink-muted">
                 {t("requiredElection")}
@@ -384,7 +374,9 @@ export default function IncidentReportForm() {
               )}
               <FieldError id={`${FIELD_IDS.election}-error`} message={visibleError("election")} />
             </div>
+            )}
 
+            {singleState ? null : (
             <div>
               <label htmlFor={FIELD_IDS.state} className="mb-2 block text-sm font-medium text-ink-muted">
                 {t("requiredState")}
@@ -411,6 +403,7 @@ export default function IncidentReportForm() {
               </select>
               <FieldError id={`${FIELD_IDS.state}-error`} message={visibleError("state")} />
             </div>
+            )}
 
             <div>
               <label htmlFor={FIELD_IDS.lga} className="mb-2 block text-sm font-medium text-ink-muted">
@@ -439,44 +432,6 @@ export default function IncidentReportForm() {
             </div>
 
             <div>
-              <label htmlFor="ir-ward" className="mb-2 block text-sm font-medium text-ink-muted">
-                {t("wardRegistrationArea")}
-              </label>
-              <select
-                id="ir-ward"
-                value={wardId}
-                onChange={(event) => setWardId(event.target.value)}
-                disabled={!lgaId || loadingOptions}
-                className={fieldClass(false)}
-              >
-                <option value="">
-                  {lgaId && wards.length === 0 ? t("noWardsAvailable") : t("selectWardOptional")}
-                </option>
-                {wards.map((ward) => (
-                  <option key={ward.id} value={ward.id}>
-                    {ward.name}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1 text-xs text-ink-subtle">{t("inecAreaNote")}</p>
-            </div>
-
-            <div>
-              <label htmlFor="ir-polling-unit" className="mb-2 block text-sm font-medium text-ink-muted">
-                {t("pollingUnitNameCode")}
-              </label>
-              <input
-                id="ir-polling-unit"
-                type="text"
-                maxLength={150}
-                value={pollingUnit}
-                onChange={(event) => setPollingUnit(event.target.value)}
-                placeholder={t("pollingUnitPlaceholder")}
-                className={fieldClass(false)}
-              />
-            </div>
-
-            <div>
               <label htmlFor={FIELD_IDS.category} className="mb-2 block text-sm font-medium text-ink-muted">
                 {t("requiredIncidentCategory")}
               </label>
@@ -498,19 +453,6 @@ export default function IncidentReportForm() {
                 ))}
               </select>
               <FieldError id={`${FIELD_IDS.category}-error`} message={visibleError("category")} />
-            </div>
-
-            <div>
-              <label htmlFor="ir-time" className="mb-2 block text-sm font-medium text-ink-muted">
-                {t("whenDidItHappen")}
-              </label>
-              <input
-                id="ir-time"
-                type="date"
-                value={incidentTime}
-                onChange={(event) => setIncidentTime(event.target.value)}
-                className={fieldClass(false)}
-              />
             </div>
 
             <div>
@@ -536,6 +478,66 @@ export default function IncidentReportForm() {
                 </p>
               </div>
             </div>
+
+            <MoreDetails
+              label={t("moreDetailsIncident")}
+              hint={t("moreDetailsHint")}
+              filled={[wardId, pollingUnit.trim(), incidentTime].filter(Boolean).length}
+              filledLabel={t("moreDetailsAdded")}
+            >
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="ir-ward" className="mb-2 block text-sm font-medium text-ink-muted">
+                    {t("wardRegistrationArea")}
+                  </label>
+                  <select
+                    id="ir-ward"
+                    value={wardId}
+                    onChange={(event) => setWardId(event.target.value)}
+                    disabled={!lgaId || loadingOptions}
+                    className={fieldClass(false)}
+                  >
+                    <option value="">
+                      {lgaId && wards.length === 0 ? t("noWardsAvailable") : t("selectWardOptional")}
+                    </option>
+                    {wards.map((ward) => (
+                      <option key={ward.id} value={ward.id}>
+                        {ward.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-ink-subtle">{t("inecAreaNote")}</p>
+                </div>
+
+                <div>
+                  <label htmlFor="ir-polling-unit" className="mb-2 block text-sm font-medium text-ink-muted">
+                    {t("pollingUnitNameCode")}
+                  </label>
+                  <input
+                    id="ir-polling-unit"
+                    type="text"
+                    maxLength={150}
+                    value={pollingUnit}
+                    onChange={(event) => setPollingUnit(event.target.value)}
+                    placeholder={t("pollingUnitPlaceholder")}
+                    className={fieldClass(false)}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="ir-time" className="mb-2 block text-sm font-medium text-ink-muted">
+                    {t("whenDidItHappen")}
+                  </label>
+                  <input
+                    id="ir-time"
+                    type="date"
+                    value={incidentTime}
+                    onChange={(event) => setIncidentTime(event.target.value)}
+                    className={fieldClass(false)}
+                  />
+                </div>
+              </div>
+            </MoreDetails>
 
             {/* Honeypot field for basic bot detection */}
             <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">

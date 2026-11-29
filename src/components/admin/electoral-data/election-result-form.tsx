@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 type Candidate = { id: string; full_name: string };
 type Party = { id: string; name: string; acronym: string | null };
@@ -153,6 +154,7 @@ export default function ElectionResultForm({
         throw new Error(result.error || "Unable to save this result.");
       }
 
+      notify.success(initial ? "Result updated" : "Result added");
       router.push("/admin/electoral-data/results");
       router.refresh();
     } catch (err) {

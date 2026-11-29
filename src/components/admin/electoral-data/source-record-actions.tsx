@@ -3,7 +3,9 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Pencil, Trash2 } from "lucide-react";
 import { notify } from "@/components/notifications/notify";
+import { actionDanger, actionSecondary } from "@/components/admin/action-styles";
 import { optimisticStore } from "@/lib/optimistic-store";
 
 /**
@@ -56,17 +58,12 @@ export default function SourceRecordActions({
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Link
-        href={`/admin/electoral-data/sources/${sourceId}`}
-        className="rounded-md border border-line-soft px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:border-signal hover:text-ink"
-      >
+      <Link href={`/admin/electoral-data/sources/${sourceId}`} className={actionSecondary}>
+        <Pencil size={14} aria-hidden="true" />
         Edit
       </Link>
-      <button
-        type="button"
-        onClick={deleteSource}
-        className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
-      >
+      <button type="button" onClick={deleteSource} className={actionDanger}>
+        <Trash2 size={14} aria-hidden="true" />
         Delete
       </button>
     </div>

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 const electionTypes = [
   ["presidential", "Presidential"],
@@ -57,6 +58,7 @@ export default function ElectionForm({ initialElection }: { initialElection?: El
         throw new Error(result.error || "Could not save the election.");
       }
 
+      notify.success(initial ? "Election updated" : "Election added");
       router.push("/admin/electoral-data/elections");
       router.refresh();
     } catch (err) {

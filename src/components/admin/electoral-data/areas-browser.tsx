@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import StatusActions from "@/components/admin/electoral-data/status-actions";
-import { OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
+import { actionSecondary, filterControl } from "@/components/admin/action-styles";
 
 type Status = "draft" | "published" | "archived";
 
@@ -90,22 +92,22 @@ export default function AreasBrowser({ areas, stateId }: Props) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-sm text-ink-muted">
-          <button onClick={goToLgas} className={!selectedLga ? "font-semibold text-ink" : "hover:text-ink"}>
+        <div className="flex flex-wrap items-center text-sm text-ink-muted">
+          <button type="button" onClick={goToLgas} className={`min-h-10 rounded-lg px-2 ${!selectedLga ? "font-semibold text-ink" : "hover:bg-tint hover:text-ink"}`}>
             Gombe State LGAs
           </button>
           {selectedLgaRecord && (
             <>
-              <span className="mx-2">/</span>
-              <button onClick={goToWards} className={!selectedWard ? "font-semibold text-ink" : "hover:text-ink"}>
+              <span className="mx-1" aria-hidden="true">/</span>
+              <button type="button" onClick={goToWards} className={`min-h-10 rounded-lg px-2 ${!selectedWard ? "font-semibold text-ink" : "hover:bg-tint hover:text-ink"}`}>
                 {selectedLgaRecord.name} wards
               </button>
             </>
           )}
           {selectedWardRecord && (
             <>
-              <span className="mx-2">/</span>
-              <span className="font-semibold text-ink">{selectedWardRecord.name}</span>
+              <span className="mx-1" aria-hidden="true">/</span>
+              <span className="px-2 font-semibold text-ink">{selectedWardRecord.name}</span>
             </>
           )}
         </div>
@@ -157,15 +159,18 @@ export default function AreasBrowser({ areas, stateId }: Props) {
 
             <div className="mb-5 flex flex-wrap gap-2">
               <input
+                type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search by name"
-                className="rounded-md border border-line-soft px-3 py-2 text-sm"
+                aria-label="Search by name"
+                className={filterControl}
               />
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="rounded-md border border-line-soft bg-paper-raised px-3 py-2 text-sm"
+                aria-label="Filter by status"
+                className={filterControl}
               >
                 <option value="all">All statuses</option>
                 <option value="published">Published</option>
@@ -192,7 +197,7 @@ export default function AreasBrowser({ areas, stateId }: Props) {
                   </thead>
                   <tbody className="divide-y divide-line-soft">
                     {filteredAreas.map((area) => (
-                      <tr key={area.id} className="hover:bg-tint">
+                      <OptimisticRow key={area.id} rowKey={`electoral_areas:${area.id}`} className="hover:bg-tint">
                         <td className="px-4 py-4 font-medium text-ink">{area.name}</td>
                         <td className="px-4 py-4 text-ink-muted">{area.code || "—"}</td>
                         <td className="px-4 py-4">
@@ -200,10 +205,12 @@ export default function AreasBrowser({ areas, stateId }: Props) {
                         </td>
                         <td className="px-4 py-4">
                           <button
+                            type="button"
                             onClick={() => selectedLga ? openWard(area.id) : openLga(area.id)}
-                            className="text-sm font-medium text-ink hover:underline"
+                            className={actionSecondary}
                           >
-                            {selectedLga ? "View ward" : "View wards"} →
+                            {selectedLga ? "View ward" : "View wards"}
+                            <ChevronRight size={15} aria-hidden="true" />
                           </button>
                         </td>
                         <td className="px-4 py-4">
@@ -218,10 +225,11 @@ export default function AreasBrowser({ areas, stateId }: Props) {
                               editHref={`/admin/electoral-data/areas/${area.id}/edit`}
                               label={area.name}
                               blockedBy="Areas with child areas, candidacies, results or incident reports cannot be deleted."
+                              rowKey={`electoral_areas:${area.id}`}
                             />
                           </div>
                         </td>
-                      </tr>
+                      </OptimisticRow>
                     ))}
                   </tbody>
                 </table>

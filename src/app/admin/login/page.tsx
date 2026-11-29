@@ -338,7 +338,7 @@ export default function AdminLoginPage() {
                     onClick={() => setShowPassword((visible) => !visible)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                     aria-pressed={showPassword}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-ink-subtle transition hover:text-ink-muted focus:ring-2 focus:ring-signal/30 focus:outline-none"
+                    className="absolute top-1/2 right-1 flex size-10 -translate-y-1/2 items-center justify-center rounded-md text-ink-subtle transition hover:text-ink-muted focus:ring-2 focus:ring-signal/30 focus:outline-none"
                   >
                     <AnimatePresence mode="popLayout" initial={false}>
                       <motion.span

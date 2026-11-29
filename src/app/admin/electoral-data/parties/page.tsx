@@ -4,7 +4,9 @@ import { requireElectoralStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StatusActions from "@/components/admin/electoral-data/status-actions";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
-import { OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { AdminFilterForm, FilterSubmit } from "@/components/admin/filter-form";
+import { filterControl } from "@/components/admin/action-styles";
 
 export const instant = false;
 
@@ -77,7 +79,7 @@ export default async function PartiesPage({
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line-soft px-5 py-4">
               <div>
                 <h2 className="font-semibold text-ink">Party records</h2>
-                <form method="get" className="mt-3 flex flex-wrap items-center gap-2">
+                <AdminFilterForm className="mt-3 flex flex-wrap items-center gap-2">
                   <label htmlFor="party-search" className="sr-only">Search parties</label>
                   <input
                     id="party-search"
@@ -85,27 +87,22 @@ export default async function PartiesPage({
                     type="search"
                     defaultValue={searchTerm}
                     placeholder="Search name or acronym"
-                    className="rounded-md border border-line-soft px-3 py-1.5 text-xs"
+                    className={filterControl}
                   />
                   <label htmlFor="party-status" className="sr-only">Filter by status</label>
                   <select
                     id="party-status"
                     name="status"
                     defaultValue={selectedStatus}
-                    className="rounded-md border border-line-soft bg-paper-raised px-2 py-1.5 text-xs"
+                    className={filterControl}
                   >
                     <option value="all">All statuses</option>
                     <option value="draft">Draft</option>
                     <option value="published">Published</option>
                     <option value="archived">Archived</option>
                   </select>
-                  <button
-                    type="submit"
-                    className="rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-raised"
-                  >
-                    Apply
-                  </button>
-                </form>
+                  <FilterSubmit />
+                </AdminFilterForm>
               </div>
               <span className="text-sm text-ink-subtle">{parties?.length ?? 0} records</span>
             </div>
@@ -136,7 +133,7 @@ export default async function PartiesPage({
                   </thead>
                   <tbody className="divide-y divide-line-soft">
                     {parties.map((party) => (
-                      <tr key={party.id} className="hover:bg-tint">
+                      <OptimisticRow key={party.id} rowKey={`political_parties:${party.id}`} className="hover:bg-tint">
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             {party.logo_url ? (
@@ -179,10 +176,11 @@ export default async function PartiesPage({
                               blockedBy="Parties linked to candidacies or election results cannot be deleted."
                               editHref={`/admin/electoral-data/parties/${party.id}/edit`}
                               label={party.name}
+                              rowKey={`political_parties:${party.id}`}
                             />
                           </div>
                         </td>
-                      </tr>
+                      </OptimisticRow>
                     ))}
                   </tbody>
                 </table>

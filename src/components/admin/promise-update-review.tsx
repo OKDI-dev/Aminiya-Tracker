@@ -11,6 +11,9 @@ import {
   EyeOff,
   ExternalLink,
 } from "lucide-react";
+import { notify } from "@/components/notifications/notify";
+import { useConfirmation } from "@/components/notifications/confirmation-dialog";
+import { revealField } from "@/components/ui/form-feedback";
 
 type EvidenceFile = {
   id: string;
@@ -52,6 +55,7 @@ export default function PromiseUpdateReview({
   evidence: EvidenceFile[];
 }) {
   const router = useRouter();
+  const confirm = useConfirmation();
 
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
@@ -66,16 +70,27 @@ export default function PromiseUpdateReview({
 
     if (decision === "rejected" && notes.trim().length < 5) {
       setError("Please provide a rejection reason of at least 5 characters.");
+      revealField("review_notes");
       return;
     }
 
-    if (
-      !window.confirm(
-        decision === "approved"
-          ? "Approve this update? This will change the promise's official progress status."
-          : "Reject this progress update?"
-      )
-    ) return;
+    const confirmed = await confirm(
+      decision === "approved"
+        ? {
+            title: "Approve this update?",
+            description: "This will change the promise's official progress status on the public tracker.",
+            confirmText: "Approve update",
+            cancelText: "Cancel",
+          }
+        : {
+            title: "Reject this update?",
+            description: "Your reason is recorded with the decision.",
+            confirmText: "Reject update",
+            cancelText: "Cancel",
+            destructive: true,
+          }
+    );
+    if (!confirmed) return;
 
     setSaving(true);
 
@@ -96,6 +111,12 @@ export default function PromiseUpdateReview({
         return;
       }
 
+      notify.success(
+        decision === "approved" ? "Update approved" : "Update rejected",
+        decision === "approved"
+          ? "The promise's public progress now reflects it."
+          : updateTitle
+      );
       router.push("/admin/promise-updates");
       router.refresh();
     } catch {
@@ -110,10 +131,21 @@ export default function PromiseUpdateReview({
 
     setPublicationError("");
 
-    const confirmed = window.confirm(
+    const confirmed = await confirm(
       nextValue
-        ? `Release "${item.originalFilename}" for public viewing?`
-        : `Revoke public access to "${item.originalFilename}"?`
+        ? {
+            title: "Release this file to the public?",
+            description: `“${item.originalFilename}” will be viewable on the public promise tracker.`,
+            confirmText: "Release file",
+            cancelText: "Cancel",
+          }
+        : {
+            title: "Revoke public access?",
+            description: `“${item.originalFilename}” will no longer be viewable by the public.`,
+            confirmText: "Revoke access",
+            cancelText: "Cancel",
+            destructive: true,
+          }
     );
 
     if (!confirmed) return;
@@ -137,6 +169,7 @@ export default function PromiseUpdateReview({
         return;
       }
 
+      notify.success(nextValue ? "File released to the public" : "Public access revoked", item.originalFilename);
       router.refresh();
     } catch {
       setPublicationError("A network error occurred. Please try again.");
@@ -320,21 +353,28 @@ export default function PromiseUpdateReview({
         <section className="space-y-4 rounded-xl border border-line-soft bg-paper-raised p-5 sm:p-7">
           <div>
             <h2 className="font-semibold text-ink">Reviewer assessment</h2>
-            <p className="mt-1 text-sm text-ink-subtle">
+            <p id="review_notes_hint" className="mt-1 text-sm text-ink-subtle">
               Record your assessment. A reason is required when rejecting an update.
             </p>
           </div>
 
           <div>
+            {/* Gulf of execution: the rule is on the field, not discovered by pressing Reject. */}
             <label htmlFor="review_notes" className="text-sm font-medium text-ink">
-              Review notes
+              Review notes{" "}
+              <span className="font-normal text-ink-subtle">(required to reject)</span>
             </label>
             <textarea
               id="review_notes"
               rows={4}
               maxLength={2000}
               value={notes}
-              onChange={(event) => setNotes(event.target.value)}
+              onChange={(event) => {
+                setNotes(event.target.value);
+                if (error && event.target.value.trim().length >= 5) setError("");
+              }}
+              aria-describedby="review_notes_hint"
+              aria-invalid={Boolean(error) || undefined}
               placeholder="Explain your decision or identify any evidence gaps..."
               className="mt-2 w-full rounded-lg border border-line px-3 py-3 text-sm outline-none focus:border-signal focus:ring-1 focus:ring-signal"
             />

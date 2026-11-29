@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { notify } from "@/components/notifications/notify";
 
 type CandidateInitial = {
   id: string;
@@ -91,6 +92,7 @@ export default function CandidateForm({
         throw new Error(result.error || "Could not save the candidate.");
       }
 
+      notify.success(initialCandidate ? "Candidate updated" : "Candidate added", String(formData.get("full_name") ?? ""));
       router.push("/admin/electoral-data/candidates");
       router.refresh();
     } catch (err) {

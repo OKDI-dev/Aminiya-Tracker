@@ -1,30 +1,12 @@
 import { connection } from "next/server";
-import Link from "next/link";
 import { promiseSectors } from "@/lib/promise-sectors";
 import { createClient } from "@/lib/supabase/server";
-import {
-  ArrowRight,
-  CalendarDays,
-  CheckCircle2,
-  Clock3,
-  Target,
-} from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock3, Target } from "lucide-react";
 import PublicPageHero from "@/components/public-page-hero";
-import {
-  LocalizedProgress,
-  LocalizedSector,
-  LocalizedText,
-} from "@/components/i18n/promise-translations";
+import { LocalizedText } from "@/components/i18n/promise-translations";
+import PromiseList, { type PromiseCard } from "@/components/promises/promise-list";
 
 export const instant = false;
-
-const progressStyles: Record<string, string> = {
-  not_started: "bg-tint text-ink-muted",
-  in_progress: "bg-blue-50 text-blue-700",
-  partially_fulfilled: "bg-amber-50 text-amber-700",
-  fulfilled: "bg-green-50 text-green-700",
-  stalled: "bg-red-50 text-red-700",
-};
 
 export default async function PromiseTrackerPage() {
   await connection();
@@ -171,8 +153,8 @@ export default async function PromiseTrackerPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {records.map((promise) => {
+            <PromiseList
+              promises={records.map((promise): PromiseCard => {
                 const candidacy = Array.isArray(promise.candidacy)
                   ? promise.candidacy[0]
                   : promise.candidacy;
@@ -183,73 +165,21 @@ export default async function PromiseTrackerPage() {
                   ? candidacy.party[0]
                   : candidacy?.party;
 
-                const approvedUpdates = ((promise.updates ?? []) as { review_status: string }[]).filter(
-                  (update) => update.review_status === "approved"
-                ).length;
-                const sectors = promiseSectors(promise);
-
-                // A short card: what, who, where it stands. The full promise,
-                // dates, election and progress history are one click away.
-                return (
-                  <Link
-                    key={promise.id}
-                    href={`/promise-tracker/${promise.id}`}
-                    className="group flex h-full flex-col rounded-2xl border border-line-soft bg-paper-raised p-5 transition-[border-color,box-shadow] duration-300 hover:border-line hover:shadow-[0_20px_40px_-24px_rgb(20_33_61/0.4)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          progressStyles[promise.progress_status] ?? "bg-tint text-ink-muted"
-                        }`}
-                      >
-                        <LocalizedProgress value={promise.progress_status} />
-                      </span>
-                      {sectors.slice(0, 2).map((value) => (
-                        <span key={value} className="rounded-full bg-tint px-3 py-1 text-xs font-medium text-ink">
-                          <LocalizedSector value={value} />
-                        </span>
-                      ))}
-                      {sectors.length > 2 ? (
-                        <span className="text-xs font-medium text-ink-subtle">+{sectors.length - 2}</span>
-                      ) : null}
-                    </div>
-
-                    <h3 className="mt-4 line-clamp-2 font-heading text-lg leading-snug font-bold text-ink">
-                      {promise.title}
-                    </h3>
-                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-ink-muted">
-                      {promise.description}
-                    </p>
-
-                    <p className="mt-4 truncate text-sm text-ink-muted">
-                      <span className="font-semibold text-ink">
-                        {candidate?.full_name ?? (
-                          <LocalizedText en="Candidate not specified" ha="Ba a bayyana ɗan takara ba" />
-                        )}
-                      </span>
-                      {party ? ` · ${party.acronym ?? party.name}` : ""}
-                      {candidacy?.office_title ? ` · ${candidacy.office_title}` : ""}
-                    </p>
-
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line-soft pt-4 text-sm">
-                      <span className="text-ink-subtle tabular-nums">
-                        {approvedUpdates}{" "}
-                        <LocalizedText
-                          en={approvedUpdates === 1 ? "approved update" : "approved updates"}
-                          ha="sabuntawar da aka amince da ita"
-                        />
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                        <span className="underline-offset-4 group-hover:underline">
-                          <LocalizedText en="View full promise" ha="Duba cikakken alƙawari" />
-                        </span>
-                        <ArrowRight size={15} className="transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
-                      </span>
-                    </div>
-                  </Link>
-                );
+                return {
+                  id: promise.id,
+                  title: promise.title,
+                  description: promise.description ?? null,
+                  progressStatus: promise.progress_status,
+                  sectors: promiseSectors(promise),
+                  candidate: candidate?.full_name ?? null,
+                  party: party ? (party.acronym ?? party.name) : null,
+                  office: candidacy?.office_title ?? null,
+                  approvedUpdates: ((promise.updates ?? []) as { review_status: string }[]).filter(
+                    (update) => update.review_status === "approved"
+                  ).length,
+                };
               })}
-            </div>
+            />
           )}
         </section>
 

@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import SourceStatusActions from "@/components/admin/electoral-data/source-status-actions";
 import SourceRecordActions from "@/components/admin/electoral-data/source-record-actions";
 import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { AdminFilterForm, FilterSubmit } from "@/components/admin/filter-form";
+import { filterControl } from "@/components/admin/action-styles";
 
 export const instant = false;
 
@@ -59,8 +61,7 @@ export default async function ElectoralSourcesPage({
 
   const { data: sources, error } = await query;
 
-  const inputClass =
-    "w-full rounded-lg border border-line-soft bg-paper-raised px-3 py-2.5 text-sm text-ink";
+  const inputClass = `${filterControl} sm:w-full`;
 
   return (
     <main className="min-h-screen bg-paper p-5 sm:p-8">
@@ -86,15 +87,17 @@ export default async function ElectoralSourcesPage({
           </div>
         </div>
 
-        <form className="grid gap-3 rounded-xl border border-line-soft bg-paper-raised p-4 sm:grid-cols-4">
+        <AdminFilterForm className="grid gap-3 rounded-xl border border-line-soft bg-paper-raised p-4 sm:grid-cols-4">
           <input
             name="search"
+            type="search"
+            aria-label="Search title or publisher"
             defaultValue={params.search ?? ""}
             placeholder="Search title or publisher"
             className={inputClass}
           />
 
-          <select name="type" defaultValue={params.type ?? ""} className={inputClass}>
+          <select name="type" aria-label="Filter by source type" defaultValue={params.type ?? ""} className={inputClass}>
             <option value="">All source types</option>
             {sourceTypes.map((type) => (
               <option key={type} value={type}>
@@ -103,17 +106,15 @@ export default async function ElectoralSourcesPage({
             ))}
           </select>
 
-          <select name="status" defaultValue={params.status ?? ""} className={inputClass}>
+          <select name="status" aria-label="Filter by verification status" defaultValue={params.status ?? ""} className={inputClass}>
             <option value="">All verification statuses</option>
             <option value="pending">Pending</option>
             <option value="verified">Verified</option>
             <option value="rejected">Rejected</option>
           </select>
 
-          <button className="rounded-lg border border-line-soft px-4 py-2.5 text-sm font-semibold text-ink-muted hover:bg-tint">
-            Apply filters
-          </button>
-        </form>
+          <FilterSubmit />
+        </AdminFilterForm>
 
         <section className="overflow-hidden rounded-xl border border-line-soft bg-paper-raised">
           <div className="border-b border-line-soft px-5 py-4 text-sm text-ink-muted">

@@ -3,8 +3,10 @@ import { connection } from "next/server";
 import { requireElectoralStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import StatusActions from "@/components/admin/electoral-data/status-actions";
-import { OptimisticStatusBadge } from "@/components/admin/optimistic-status";
+import { OptimisticRow, OptimisticStatusBadge } from "@/components/admin/optimistic-status";
 import RecordActions from "@/components/admin/electoral-data/record-actions";
+import { AdminFilterForm, FilterSubmit } from "@/components/admin/filter-form";
+import { filterControl } from "@/components/admin/action-styles";
 
 export const instant = false;
 
@@ -103,19 +105,19 @@ export default async function CandidaciesPage({
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line-soft px-5 py-4">
               <div>
                 <h2 className="font-semibold text-ink">Candidacy records</h2>
-                <form method="get" className="mt-3 flex flex-wrap items-center gap-2">
+                <AdminFilterForm className="mt-3 flex flex-wrap items-center gap-2">
                   <input
                     name="q"
                     type="search"
                     defaultValue={searchTerm}
                     placeholder="Search office title"
-                    className="rounded-md border border-line-soft px-3 py-1.5 text-xs"
+                    className={filterControl}
                     aria-label="Search office title"
                   />
                   <select
                     name="election"
                     defaultValue={selectedElection}
-                    className="max-w-[230px] rounded-md border border-line-soft bg-paper-raised px-2 py-1.5 text-xs"
+                    className={`${filterControl} sm:max-w-[230px]`}
                     aria-label="Filter by election"
                   >
                     <option value="all">All elections</option>
@@ -126,7 +128,7 @@ export default async function CandidaciesPage({
                   <select
                     name="status"
                     defaultValue={selectedStatus}
-                    className="rounded-md border border-line-soft bg-paper-raised px-2 py-1.5 text-xs"
+                    className={filterControl}
                     aria-label="Filter by status"
                   >
                     <option value="all">All statuses</option>
@@ -134,10 +136,8 @@ export default async function CandidaciesPage({
                     <option value="published">Published</option>
                     <option value="archived">Archived</option>
                   </select>
-                  <button type="submit" className="rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-raised">
-                    Apply
-                  </button>
-                </form>
+                  <FilterSubmit />
+                </AdminFilterForm>
               </div>
               <span className="text-sm text-ink-subtle">{candidacies?.length ?? 0} records</span>
             </div>
@@ -167,7 +167,7 @@ export default async function CandidaciesPage({
                   </thead>
                   <tbody className="divide-y divide-line-soft">
                     {candidacies.map((item) => (
-                      <tr key={item.id} className="hover:bg-tint">
+                      <OptimisticRow key={item.id} rowKey={`candidacies:${item.id}`} className="hover:bg-tint">
                         <td className="px-5 py-4 font-semibold text-ink">
                           {candidateMap.get(item.candidate_id) ?? "Unknown candidate"}
                         </td>
@@ -193,10 +193,11 @@ export default async function CandidaciesPage({
                               editHref={`/admin/electoral-data/candidacies/${item.id}/edit`}
                               label={`${candidateMap.get(item.candidate_id) ?? "Candidate"}: ${item.office_title}`}
                               blockedBy="Candidacies with tracked promises cannot be deleted."
+                              rowKey={`candidacies:${item.id}`}
                             />
                           </div>
                         </td>
-                      </tr>
+                      </OptimisticRow>
                     ))}
                   </tbody>
                 </table>

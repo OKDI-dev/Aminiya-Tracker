@@ -1,7 +1,7 @@
 "use client";
 
 import { useStatusMutation } from "@/components/admin/use-status-mutation";
-
+import { actionPrimary, actionSecondary } from "@/components/admin/action-styles";
 
 export default function ResultStatusActions({
   resultId,
@@ -22,10 +22,11 @@ export default function ResultStatusActions({
       }),
   });
 
+  // The forward step in the workflow is the one filled button.
   const actions: { label: string; status: string; primary?: boolean }[] =
     current === "draft"
       ? [
-          { label: "Verify", status: "verified" },
+          { label: "Verify", status: "verified", primary: true },
           { label: "Reject", status: "rejected" },
         ]
       : current === "verified"
@@ -45,11 +46,7 @@ export default function ResultStatusActions({
           key={action.status}
           type="button"
           onClick={() => change(action.status)}
-          className={
-            action.primary
-              ? "rounded-md bg-signal px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-signal-hover"
-              : "rounded-md border border-line-soft bg-paper-raised px-2.5 py-1.5 text-xs font-semibold text-ink-muted hover:border-signal hover:text-ink"
-          }
+          className={action.primary ? actionPrimary : actionSecondary}
         >
           {action.label}
         </button>

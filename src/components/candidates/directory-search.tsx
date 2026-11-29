@@ -86,7 +86,7 @@ export default function DirectorySearch({
           <button
             type="button"
             onClick={() => onChange({ query: "", party: "", office: "" })}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 font-semibold text-ink hover:bg-tint"
+            className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 font-semibold text-ink hover:bg-tint"
           >
             <X size={15} aria-hidden="true" />
             {t("clearSearch")}
