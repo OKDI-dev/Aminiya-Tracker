@@ -323,7 +323,7 @@ export default function HeroCalendar() {
   );
 }
 
-function ControlButton({
+export function ControlButton({
   label,
   onClick,
   children,
