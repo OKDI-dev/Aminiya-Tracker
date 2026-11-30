@@ -6,8 +6,9 @@ import NumberFlow from "@number-flow/react";
 import { AnimatePresence, motion, useInView, useReducedMotion, type PanInfo, type Variants } from "motion/react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
-import { LocalizedProgress } from "@/components/i18n/promise-translations";
+import { LocalizedField, LocalizedProgress } from "@/components/i18n/promise-translations";
 import { ControlButton } from "@/components/home/hero-calendar";
+import { isMissingColumnError } from "@/lib/blurhash";
 import { createClient } from "@/lib/supabase/client";
 import { springs } from "@/lib/motion";
 import { usePublicData } from "@/lib/swr";
@@ -41,6 +42,7 @@ type Counts = {
 type LatestPromise = {
   id: string;
   title: string;
+  titleHa?: string | null;
   progress_status: string;
   candidate: string;
   office: string;
@@ -88,22 +90,28 @@ const statusTone: Record<string, string> = {
 
 async function fetchLatestPromises(): Promise<LatestPromise[]> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("political_promises")
-    .select(
-      `id, title, progress_status,
-       candidacy:candidacies!inner(office_title, candidate:candidates!inner(full_name)),
-       updates:promise_progress_updates(review_status)`
-    )
-    .eq("publication_status", "published")
-    .order("created_at", { ascending: false })
-    .limit(MAX_PROMISES)
-    .abortSignal(AbortSignal.timeout(15_000));
+  const query = (columns: string) =>
+    supabase
+      .from("political_promises")
+      .select(
+        `${columns},
+         candidacy:candidacies!inner(office_title, candidate:candidates!inner(full_name)),
+         updates:promise_progress_updates(review_status)`
+      )
+      .eq("publication_status", "published")
+      .order("created_at", { ascending: false })
+      .limit(MAX_PROMISES)
+      .abortSignal(AbortSignal.timeout(15_000));
+
+  // title_ha arrives with migration 027; without it, show English titles.
+  let { data, error } = await query("id, title, title_ha, progress_status");
+  if (isMissingColumnError(error)) ({ data, error } = await query("id, title, progress_status"));
 
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as unknown as {
     id: string;
     title: string;
+    title_ha?: string | null;
     progress_status: string;
     candidacy: { office_title: string; candidate: { full_name: string } };
     updates: { review_status: string }[] | null;
@@ -112,6 +120,7 @@ async function fetchLatestPromises(): Promise<LatestPromise[]> {
   return rows.map((row) => ({
     id: row.id,
     title: row.title,
+    titleHa: row.title_ha ?? null,
     progress_status: row.progress_status,
     candidate: row.candidacy.candidate.full_name,
     office: row.candidacy.office_title,
@@ -277,16 +286,18 @@ function PromiseSlideshow({ promises, isDemo }: { promises: LatestPromise[]; isD
               <LocalizedProgress value={promise.progress_status} />
             </span>
             <p className="mt-4 line-clamp-3 font-heading text-xl leading-snug font-bold text-balance sm:text-2xl">
-              {promise.title}
+              <LocalizedField en={promise.title} ha={promise.titleHa} />
             </p>
             <p className="mt-2 text-sm text-ink-muted">
               {t("livePromiseBy").replace("{name}", promise.candidate).replace("{office}", promise.office)}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
               <span className="text-ink-subtle tabular-nums">
-                {promise.reviewedUpdates === 1
-                  ? t("liveReviewedUpdate")
-                  : t("liveReviewedUpdates").replace("{count}", String(promise.reviewedUpdates))}
+                {promise.reviewedUpdates === 0
+                  ? t("liveReviewedUpdatesNone")
+                  : promise.reviewedUpdates === 1
+                    ? t("liveReviewedUpdate")
+                    : t("liveReviewedUpdates").replace("{count}", String(promise.reviewedUpdates))}
               </span>
               <Link
                 href={isDemo ? "/promise-tracker" : `/promise-tracker/${promise.id}`}

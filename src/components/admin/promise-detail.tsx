@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { notify } from "@/components/notifications/notify";
 import SectorPicker, { sectorPayload, type SectorSelection } from "@/components/admin/sector-picker";
+import PromiseHausaFields from "@/components/admin/promise-hausa-fields";
 import { sectorsToForm } from "@/lib/promise-sectors";
 
 type PromiseRecord = {
@@ -14,6 +15,9 @@ type PromiseRecord = {
   sector: string;
   /** Present once migration 025 is applied. */
   sectors?: string[] | null;
+  /** Present once migration 027 is applied. */
+  title_ha?: string | null;
+  description_ha?: string | null;
   source_url: string | null;
   promise_date: string | null;
   target_date: string | null;
@@ -39,6 +43,8 @@ export default function PromiseDetail({
   const [form, setForm] = useState({
     title: record.title,
     description: record.description,
+    title_ha: record.title_ha ?? "",
+    description_ha: record.description_ha ?? "",
     source_url: record.source_url ?? "",
     promise_date: record.promise_date ?? "",
     target_date: record.target_date ?? "",
@@ -131,6 +137,8 @@ export default function PromiseDetail({
             className={fieldClass}
           />
         </div>
+
+        <PromiseHausaFields titleHa={form.title_ha} descriptionHa={form.description_ha} onChange={update} />
 
         <SectorPicker value={sectorSelection} onChange={setSectorSelection} />
 

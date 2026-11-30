@@ -169,6 +169,9 @@ export default async function PromiseTrackerPage() {
                   id: promise.id,
                   title: promise.title,
                   description: promise.description ?? null,
+                  // "*" includes these once migration 027 is applied.
+                  titleHa: promise.title_ha ?? null,
+                  descriptionHa: promise.description_ha ?? null,
                   progressStatus: promise.progress_status,
                   sectors: promiseSectors(promise),
                   candidate: candidate?.full_name ?? null,

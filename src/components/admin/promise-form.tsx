@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loader2, Save } from "lucide-react";
 import { notify } from "@/components/notifications/notify";
 import SectorPicker, { sectorPayload, type SectorSelection } from "@/components/admin/sector-picker";
+import PromiseHausaFields from "@/components/admin/promise-hausa-fields";
 
 type CandidacyOption = {
   id: string;
@@ -23,6 +24,8 @@ export default function PromiseForm({
     candidacy_id: "",
     title: "",
     description: "",
+    title_ha: "",
+    description_ha: "",
     source_url: "",
     promise_date: "",
     target_date: "",
@@ -138,6 +141,8 @@ export default function PromiseForm({
             />
             <p className="mt-1 text-xs text-ink-subtle">{form.description.length}/10,000 characters</p>
           </div>
+
+          <PromiseHausaFields titleHa={form.title_ha} descriptionHa={form.description_ha} onChange={update} />
 
           <SectorPicker value={sectorSelection} onChange={setSectorSelection} />
 
