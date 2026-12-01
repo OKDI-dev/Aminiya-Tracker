@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { adminSupabase } from "@/lib/supabase/admin";
+import { checkRateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
 
 const categories = [
   "education",
@@ -137,60 +137,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    const rateLimitSecret = process.env.INCIDENT_RATE_LIMIT_SECRET;
+    // Same bucket name as before, so existing per-IP counts carry over.
+    const rateLimit = await checkRateLimit(
+      request,
+      "community-issues",
+      5,
+      "You have reached the submission limit. Please try again in an hour."
+    );
 
-    if (!supabaseUrl || !supabaseAnonKey || !rateLimitSecret) {
-      console.error("Community issue submission configuration is incomplete.");
-      return NextResponse.json(
-        { error: "The submission service is not configured." },
-        { status: 500 }
-      );
-    }
-
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const realIp = request.headers.get("x-real-ip");
-    const ipAddress =
-      forwardedFor?.split(",")[0]?.trim() || realIp?.trim();
-
-    if (!ipAddress) {
-      return NextResponse.json(
-        { error: "Unable to verify your connection. Please try again." },
-        { status: 503 }
-      );
-    }
-
-    const keyHash = createHmac("sha256", rateLimitSecret)
-      .update(`community-issues:${ipAddress}`)
-      .digest("hex");
-
-    const rateLimitClient = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-
-    const { data: allowed, error: limitError } =
-      await rateLimitClient.rpc("consume_incident_submission_limit", {
-        p_key_hash: keyHash,
-        p_limit: 5,
-      });
-
-    if (limitError) {
-      console.error("Community issue rate-limit check failed:", limitError.message);
-      return NextResponse.json(
-        { error: "Submission service is temporarily unavailable." },
-        { status: 503 }
-      );
-    }
-
-    if (allowed !== true) {
-      return NextResponse.json(
-        { error: "You have reached the submission limit. Please try again in an hour." },
-        { status: 429, headers: { "Retry-After": "3600" } }
-      );
+    if (!rateLimit.allowed) {
+      const { body, init } = rateLimitResponseInit(rateLimit);
+      return NextResponse.json(body, init);
     }
 
     // The reference identifies the report; the secret token authorises tracking.

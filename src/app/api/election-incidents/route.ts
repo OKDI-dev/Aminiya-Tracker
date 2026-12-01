@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createHmac } from "node:crypto";
 import { adminSupabase } from "@/lib/supabase/admin";
+import { checkRateLimit, rateLimitResponseInit } from "@/lib/rate-limit";
 
 
 const allowedCategories = [
@@ -194,60 +194,16 @@ export async function POST(request: Request) {
       }
     }
 
-    const rateLimitSecret = process.env.INCIDENT_RATE_LIMIT_SECRET;
-
-    if (!rateLimitSecret) {
-      console.error("Incident rate-limit secret is missing.");
-
-      return NextResponse.json(
-        { error: "Submission service is not configured." },
-        { status: 500 }
-      );
-    }
-
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const realIp = request.headers.get("x-real-ip");
-    const ipAddress = forwardedFor?.split(",")[0]?.trim() || realIp?.trim();
-
-    if (!ipAddress) {
-      return NextResponse.json(
-        { error: "Unable to verify your connection. Please try again." },
-        { status: 503 }
-      );
-    }
-
-    const keyHash = createHmac("sha256", rateLimitSecret)
-      .update(ipAddress)
-      .digest("hex");
-
-    const { data: allowed, error: limitError } = await adminSupabase.rpc(
-      "consume_incident_submission_limit",
-      {
-        p_key_hash: keyHash,
-        p_limit: 5,
-      }
+    const rateLimit = await checkRateLimit(
+      request,
+      "election-incidents",
+      5,
+      "You have reached the submission limit. Please try again in an hour."
     );
 
-    if (limitError) {
-      console.error("Rate-limit check failed:", limitError.message);
-
-      return NextResponse.json(
-        { error: "Submission service is temporarily unavailable." },
-        { status: 503 }
-      );
-    }
-
-    if (allowed !== true) {
-      return NextResponse.json(
-        {
-          error:
-            "You have reached the submission limit. Please try again in an hour.",
-        },
-        {
-          status: 429,
-          headers: { "Retry-After": "3600" },
-        }
-      );
+    if (!rateLimit.allowed) {
+      const { body, init } = rateLimitResponseInit(rateLimit);
+      return NextResponse.json(body, init);
     }
 
     const { data: inserted, error: insertError } = await adminSupabase
