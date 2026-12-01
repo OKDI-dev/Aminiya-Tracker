@@ -1,7 +1,17 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isCrossSiteWrite } from "@/lib/same-origin";
 
 export async function proxy(request: NextRequest) {
+  // Before anything else: no other website may make visitors' browsers submit
+  // forms, spend AI credits or act on a staff session here.
+  if (isCrossSiteWrite(request)) {
+    return NextResponse.json(
+      { error: "Requests from other websites are not accepted." },
+      { status: 403 }
+    );
+  }
+
   let response = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
