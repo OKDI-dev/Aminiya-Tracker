@@ -17,14 +17,23 @@ export type RateLimitResult =
     };
 
 /**
- * The caller's IP, preferring the header Vercel sets itself (which the client
- * cannot spoof) over the generic proxy headers.
+ * The caller's IP, read only from headers the hosting edge controls.
+ *
+ * On Vercel the edge overwrites x-vercel-forwarded-for and x-forwarded-for,
+ * so their first entry is the real client. Anywhere else those headers arrive
+ * as the client sent them, and the first x-forwarded-for entry is whatever an
+ * attacker chose. There we take the last hop, which is the one our own
+ * reverse proxy appended. (Self-hosting without a reverse proxy that sets
+ * x-forwarded-for leaves no trustworthy IP at all; run one.)
  */
 export function getClientIp(request: Request): string | null {
-  const ip =
-    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim();
+  const headers = request.headers;
+
+  const ip = process.env.VERCEL
+    ? headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+      headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+    : headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ||
+      headers.get("x-real-ip")?.trim();
 
   return ip && ip.length <= 255 ? ip : null;
 }

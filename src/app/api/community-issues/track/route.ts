@@ -48,9 +48,12 @@ export async function POST(request: Request) {
     // Titles match case-insensitively but exactly: escape LIKE wildcards.
     const escapedTitle = searchTerm.replace(/[\\%_]/g, (char: string) => `\\${char}`);
 
+    // The random reference code is the reporter's private key to their report.
+    // A title is guessable, so it only finds reports staff have chosen to
+    // describe publicly; anything still in review needs the reference code.
     query = isReferenceCode
       ? query.eq("reference_code", searchTerm.toUpperCase())
-      : query.ilike("title", escapedTitle);
+      : query.ilike("title", escapedTitle).not("public_summary", "is", null);
 
     // Fetch up to two rows so a shared title is reported as ambiguous
     // rather than failing like an outage.
@@ -72,7 +75,7 @@ export async function POST(request: Request) {
         {
           error: isReferenceCode
             ? "No report was found with that reference code. Check it and try again."
-            : "No report was found with that title. Try your reference code instead.",
+            : "No published report has that title. To track a report that is still being reviewed, use its reference code.",
         },
         { status: 404 }
       );
